@@ -65,6 +65,8 @@ try{
     assert.ok(marks.every(mark=>mark.hidden==='true'&&mark.width===38&&mark.art));
     assert.equal(new Set(marks.map(mark=>mark.art)).size,marks.length,'duplicate menu illustrations');
     assert.equal(await page.locator('#mobile-more').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+    assert.ok(await page.locator('#mobile-more [data-interface-route="equipment"] .interface-section-label').evaluate(el=>el.getBoundingClientRect().height<20));
+
 
     for(let i=0;i<8;i++){await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.getElementById('mobile-more').contains(document.activeElement)),true);}
     await page.keyboard.press('Escape');
