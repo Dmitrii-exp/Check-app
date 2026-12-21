@@ -58,6 +58,14 @@ try{
     assert.equal(await page.locator('#mobile-more').evaluate(el=>el.open),true);
     assert.equal(await page.evaluate(()=>document.activeElement.id),'mobile-more-close');
     assert.match(await page.locator('#mobile-user-email').textContent(),/owner@test.invalid/);
+    const marks=await page.locator('#mobile-more-items button').evaluateAll(buttons=>buttons.map(button=>{
+      const mark=button.querySelector('.interface-section-mark');
+      return {hidden:mark?.getAttribute('aria-hidden'),art:mark?.querySelector('.dashboard-art')?.className||mark?.innerHTML,width:mark?.getBoundingClientRect().width};
+    }));
+    assert.ok(marks.every(mark=>mark.hidden==='true'&&mark.width===38&&mark.art));
+    assert.equal(new Set(marks.map(mark=>mark.art)).size,marks.length,'duplicate menu illustrations');
+    assert.equal(await page.locator('#mobile-more').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+
     for(let i=0;i<8;i++){await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.getElementById('mobile-more').contains(document.activeElement)),true);}
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#mobile-more').evaluate(el=>el.open),false);
@@ -121,6 +129,18 @@ try{
  await page.keyboard.press('Escape');
  await page.evaluate(()=>{getUser().role='manager';db.currentUser.role='manager';isSuperAdmin=true;enterApp();});
  await page.locator('#mobile-more-open').click();assert.equal(await page.locator('#mobile-more-items [data-create-department]').count(),1);
+ assert.equal(await page.locator('#mobile-more-items [data-interface-route="super-admin"] .interface-section-label').textContent(),'Админ-панель');
+ if(output){
+  await page.keyboard.press('Escape');
+  for(const theme of ['light','dark']){
+   await page.evaluate(()=>showPage('cabinet'));
+   await page.locator('#page-cabinet [data-theme-choice="'+theme+'"]').click();
+   await page.locator('#mobile-more-open').click();
+   await page.screenshot({path:output+'/menu-'+theme+'-390.png'});
+   await page.keyboard.press('Escape');
+  }
+  await page.locator('#mobile-more-open').click();
+ }
  await page.locator('#mobile-more-items [data-interface-route="super-admin"]').click();assert.equal(await page.locator('#page-super-admin').isVisible(),true);
  await page.evaluate(()=>{getCompany().tasks=[];showPage('dashboard');});assert.match(await page.locator('#dash-today-list').textContent(),/Задач нет/);assert.equal(await page.locator('#stat-today').textContent(),'0');
  await page.locator('#mobile-more-open').click();await page.locator('#mobile-more-logout').click();await page.waitForFunction(()=>document.getElementById('app-screen').classList.contains('hidden'));
