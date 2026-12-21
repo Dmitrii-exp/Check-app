@@ -29,7 +29,7 @@
   </script>
   <script src="js/theme.js?v=1.2.13"></script>
   <link rel="stylesheet" href="css/tailwind.css?v=1.2.13" />
-  <link rel="stylesheet" href="css/styles.css?v=20261101-report-2" />
+  <link rel="stylesheet" href="css/styles.css?v=20261221-workspace" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.114.0/dist/umd/supabase.js"></script>
   <link rel="manifest" href="public/manifest.webmanifest" />
 </head>
@@ -185,12 +185,14 @@
           </svg>
           <div>
             <div class="mobile-brand-name">Check App</div><div class="font-semibold text-sm" id="header-company">—</div>
-            <div class="text-xs text-muted" id="header-user">—</div>
-            <div class="text-xs text-muted break-all" id="header-email"></div>
           </div>
           <span id="cloud-status" class="text-[10px] px-2 py-1 rounded-full bg-emerald-500/10 text-success border border-emerald-500/20">Облако</span>
         </div>
-        <button type="button" class="mobile-account" data-interface-route="cabinet" aria-label="Личный кабинет"><span id="mobile-initials">ЛК</span></button><button onclick="doLogout()" class="desktop-logout text-muted hover:text-ink text-sm px-3 py-1.5 rounded-xl hover:bg-raised transition">Выйти</button>
+        <div class="workspace-account">
+          <div class="desktop-account-details"><div class="text-xs text-soft" id="header-user">—</div><div class="text-xs text-muted" id="header-email"></div></div>
+          <button type="button" class="mobile-account" data-interface-route="cabinet" aria-label="Личный кабинет"><span id="mobile-initials">ЛК</span></button>
+          <button onclick="doLogout()" class="desktop-logout text-muted hover:text-ink text-sm px-3 py-1.5 rounded-xl hover:bg-raised transition">Выйти</button>
+        </div>
       </div>
     </header>
 
@@ -202,7 +204,7 @@
       </div>
     </div>
 
-    <nav id="manager-nav" class="bg-surface border-b border-line hidden">
+    <nav id="manager-nav" aria-label="Основная навигация" class="bg-surface border-b border-line hidden">
       <div class="max-w-5xl mx-auto px-2 flex overflow-x-auto scroll-thin">
         <button onclick="showPage('dashboard')" data-page="dashboard" class="nav-btn flex-shrink-0 px-4 py-3 text-sm font-medium border-b-2 border-primary-500 text-brand">Главная</button>
         <button onclick="showPage('today')" data-page="today" class="nav-btn flex-shrink-0 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-muted hover:text-ink">Сегодня</button>
@@ -221,18 +223,24 @@
     <main class="flex-1 max-w-5xl mx-auto w-full px-4 py-6">
 
       <div id="page-dashboard" class="page hidden space-y-6 fade-in">
-        <div class="dashboard-heading">
-          <h1 class="text-2xl font-bold">Главная <span id="dash-dept-name" class="text-brand text-lg font-normal"></span></h1>
+        <div class="dashboard-heading work-heading">
+          <div class="work-heading-copy"><p id="dashboard-date" class="dashboard-date"></p><h1 class="text-2xl font-bold">Главная</h1><p id="dash-dept-name" class="workspace-scope"></p></div>
           <div id="dashboard-dept-control" class="dashboard-dept-control hidden">
             <label for="dashboard-dept-select" class="sr-only">Подразделение на главной</label>
             <select id="dashboard-dept-select" class="dashboard-dept-select" onchange="onDeptChange(this.value)"></select>
           </div>
         </div>
-        <p id="dashboard-date" class="dashboard-date"></p>
-        <section class="maintenance-summary" aria-label="Сводка обслуживания">
-          <div class="maintenance-summary-main"><div id="stat-today" class="summary-total">0</div><p>Задач на сегодня</p></div>
-          <div class="maintenance-summary-states"><div><span>Ожидают</span><strong id="stat-pending" class="text-warning">0</strong></div><div><span>Выполнено</span><strong id="stat-done">0</strong></div></div>
-          <div class="maintenance-summary-equipment"><span>Оборудование</span><strong id="stat-equipment">0</strong></div>
+        <section class="maintenance-summary" aria-labelledby="shift-summary-title">
+          <div class="maintenance-summary-main">
+            <div class="shift-summary-heading"><h2 id="shift-summary-title">План обслуживания</h2><span data-interface-icon="tasks" aria-hidden="true"></span></div>
+            <div class="shift-summary-total"><strong id="stat-today" class="summary-total">0</strong><span>в плане на сегодня</span></div>
+            <progress id="shift-progress" value="0" max="1" aria-label="Выполнение плана на сегодня" hidden></progress>
+          </div>
+          <dl class="maintenance-summary-states">
+            <div><dt>Ожидают</dt><dd id="stat-pending">0</dd></div>
+            <div><dt>Выполнено</dt><dd id="stat-done">0</dd></div>
+            <div><dt>Оборудование</dt><dd id="stat-equipment">0</dd></div>
+          </dl>
         </section>
         <section class="dashboard-tasks"><div class="dashboard-section-heading"><h2>Задачи на сегодня</h2><button type="button" data-interface-route="today">Все задачи →</button></div><div id="dash-today-list" class="task-card-list"></div></section>
         <div class="dashboard-shortcuts"><button type="button" data-interface-route="equipment"><span data-interface-icon="tool"></span>Оборудование</button><button type="button" data-interface-route="history"><span data-interface-icon="history"></span>История работ</button></div>
@@ -248,8 +256,8 @@
           <div class="hour-overview-heading"><h2 id="today-hours-title">Моточасы оборудования</h2><button id="today-hours-open" type="button" class="hour-link" onclick="checkOpenHours()">Внести показания</button></div>
           <div id="today-hours-list"></div><p id="today-hours-status" class="text-sm text-muted" role="status"></p>
         </section>
-        <div id="today-list" class="space-y-3"></div>
-        <div id="today-empty" class="hidden text-center py-16 text-subtle">
+        <div id="today-list" class="task-card-list"></div>
+        <div id="today-empty" class="hidden work-empty">
           <p>На сегодня задач нет</p>
         </div>
       </div>
@@ -270,7 +278,7 @@
       <div id="page-equipment" class="page hidden space-y-4 fade-in">
         <div class="flex items-center justify-between">
           <h1 class="text-2xl font-bold">Оборудование</h1>
-          <button onclick="openEquipModal()" class="bg-primary-600 hover:bg-primary-500 text-white text-sm font-medium px-4 py-2 rounded-2xl transition">+ Добавить</button>
+          <button onclick="openEquipModal()" class="bg-primary-600 hover:bg-primary-500 text-white text-sm font-medium px-4 py-2 rounded-2xl transition">Добавить</button>
         </div>
         <div id="equip-list" class="space-y-3"></div>
       </div>
@@ -278,7 +286,7 @@
       <div id="page-actions" class="page hidden space-y-4 fade-in">
         <div class="flex items-center justify-between">
           <h1 class="text-2xl font-bold">Действия ТО</h1>
-          <button onclick="openActionModal()" class="bg-primary-600 hover:bg-primary-500 text-white text-sm font-medium px-4 py-2 rounded-2xl transition">+ Добавить</button>
+          <button onclick="openActionModal()" class="bg-primary-600 hover:bg-primary-500 text-white text-sm font-medium px-4 py-2 rounded-2xl transition">Добавить</button>
         </div>
         <p class="text-sm text-muted">Настройте работы и периодичность для текущего подразделения.</p>
         <div id="actions-list" class="space-y-3"></div>
@@ -335,7 +343,7 @@
           <button type="button" onclick="setHistoryFilter('pending')" id="history-filter-pending" class="px-4 py-2 rounded-2xl text-sm border border-strong">Не выполнено</button>
         </div>
         <div id="history-list" class="space-y-4"></div>
-        <div id="history-empty" class="hidden text-center py-16 text-subtle">Записей нет</div>
+        <div id="history-empty" class="hidden work-empty">Записей нет</div>
       </div>
 
 
@@ -743,8 +751,8 @@
   <script src="js/team.js?v=1.2.13"></script>
   <script src="js/report-export.js?v=1.2.13"></script>
   <script src="js/engine-hours.js?v=20261101-report-2"></script>
-  <script src="js/interface.js?v=20261101-report-2"></script>
-  <script src="js/app.js?v=20261110-entry" onerror="document.documentElement.removeAttribute('data-opening-session')"></script>
+  <script src="js/interface.js?v=20261221-workspace"></script>
+  <script src="js/app.js?v=20261221-workspace" onerror="document.documentElement.removeAttribute('data-opening-session')"></script>
   <script src="js/calendar.js?v=20261101-report-2"></script>
 </body>
 </html>

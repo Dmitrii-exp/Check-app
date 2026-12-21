@@ -63,6 +63,13 @@
       button.classList.toggle('is-current', selected === route);
       if (selected === route) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     }
+    document.querySelectorAll('#manager-nav [data-page]').forEach(button => {
+      if (button.dataset.page === selected) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    const calendarButton = document.querySelector('#manager-nav [data-calendar-open]');
+    if (selected === 'calendar') calendarButton?.setAttribute('aria-current', 'page');
+    else calendarButton?.removeAttribute('aria-current');
     const moreActive = !routes.some(([, route]) => route === selected);
     opener.classList.toggle('is-current', moreActive);
     if (moreActive) opener.setAttribute('aria-current', 'page'); else opener.removeAttribute('aria-current');
@@ -71,7 +78,7 @@
     document.getElementById('mobile-user-name').textContent = document.getElementById('header-user').textContent;
     document.getElementById('mobile-user-email').textContent = document.getElementById('header-email').textContent;
     const date = document.getElementById('dashboard-date');
-    if (date) date.textContent = 'Сегодня · ' + new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(new Date());
+    if (date) date.textContent = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   }
   window.checkRefreshShell = refreshShell;
 

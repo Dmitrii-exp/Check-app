@@ -206,3 +206,19 @@ global department selector. Export uses shared CSS tokens, 48px controls, stable
 button width and inline live status. The Excel dependency loads locally on demand.
 Workbook styling uses the same calm navy/neutral palette, frozen headers, filters,
 wrapped descriptions and typed dates/counts.
+
+## Work journal polish (2026-12-21)
+
+The dashboard is a shift ledger: date and department establish context; a single
+plan panel shows the live total and three factual counts; the completion strip is
+hidden when there is no plan. The same cards serve both Dashboard and Today.
+Equipment, lists, history filters and exports share the existing surface,
+border and typography tokens. Calendar dates use those same surfaces in both
+themes; a dot marks scheduled work, a border and accessible pressed state mark
+selection. Desktop top navigation wraps instead of clipping at tablet widths;
+mobile keeps the approved four destinations and app-owned More layout.
+No change to routes, data shape, authority, scheduling, billing or Auth.
+
+The desktop calendar tab shares the existing destination row. One visible
+department selector in the top bar replaces the repeated dashboard control;
+both DOM controls remain wired to the existing department selection owner.

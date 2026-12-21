@@ -8,6 +8,7 @@
   const pad = n => String(n).padStart(2, '0');
   const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
   const parse = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, (m || 1)-1, d || 1); };
+  const dayLabel = s => parse(s).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});
   const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d.getFullYear(),d.getMonth(),d.getDate()); };
   const title = d => { const s=d.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); };
 
@@ -40,29 +41,26 @@
   }
 
   function ensureNav(){
-    const app=document.getElementById('app-screen'); if(!app) return;
-    let nav=document.getElementById('calendar-nav');
-    if(!nav){
-      nav=document.createElement('nav'); nav.id='calendar-nav';
-      nav.className='bg-surface border-b border-line';
-      nav.innerHTML='<div class="max-w-5xl mx-auto px-2 flex overflow-x-auto scroll-thin"><button type="button" data-calendar-open class="nav-btn flex-shrink-0 px-4 py-3 text-sm font-medium border-b-2 border-primary-500 text-brand hover:text-ink transition">Календарь</button></div>';
-      const deptBar=document.getElementById('dept-bar');
-      const manager=document.getElementById('manager-nav');
-      if(deptBar?.parentNode===app) deptBar.insertAdjacentElement('afterend',nav);
-      else if(manager?.parentNode===app) manager.insertAdjacentElement('beforebegin',nav);
-      else app.insertBefore(nav,app.querySelector('main'));
+    const nav=document.querySelector('#manager-nav > div'); if(!nav) return;
+    let button=nav.querySelector('[data-calendar-open]');
+    if(!button){
+      button=document.createElement('button');
+      button.type='button'; button.dataset.calendarOpen='';
+      button.className='nav-btn flex-shrink-0 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-muted hover:text-ink transition';
+      button.textContent='Календарь';
+      button.addEventListener('click',open);
+      const today=nav.querySelector('[data-page="today"]');
+      if(today) today.after(button); else nav.appendChild(button);
     }
-    const b=nav.querySelector('[data-calendar-open]');
-    if(b && !b.dataset.bound){ b.dataset.bound='1'; b.addEventListener('click',open); }
   }
 
   function ensurePage(){
     const main=document.querySelector('#app-screen main'); if(!main) return;
     if(document.getElementById('page-calendar')) return;
     const p=document.createElement('div'); p.id='page-calendar'; p.className='page hidden space-y-5 fade-in';
-    p.innerHTML=`<div class="flex items-center justify-between gap-3 flex-wrap"><div><h1 class="text-2xl sm:text-3xl font-bold">Календарь</h1><p class="text-sm text-muted mt-1">Информационный календарь плановых работ и обслуживания</p></div><button type="button" id="calendar-today-btn" class="px-4 py-2.5 rounded-xl bg-raised hover:bg-hover border border-control text-sm">Сегодня</button></div>
-      <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_0.9fr] gap-5 items-start"><section class="bg-surface border border-line rounded-2xl p-4 sm:p-5"><div class="flex items-center justify-between mb-5"><button type="button" id="calendar-prev" class="w-10 h-10 rounded-xl bg-raised border border-control text-xl">‹</button><div id="calendar-month-title" class="font-semibold"></div><button type="button" id="calendar-next" class="w-10 h-10 rounded-xl bg-raised border border-control text-xl">›</button></div><div class="grid grid-cols-7 gap-2 text-center text-xs font-medium text-subtle mb-2"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div><div id="calendar-grid" class="grid grid-cols-7 gap-2"></div><div class="flex flex-wrap gap-4 mt-5 pt-4 border-t border-line text-xs text-muted"><span class="flex items-center gap-2"><i class="w-5 h-5 rounded-md bg-white border border-slate-300"></i>Задач нет</span><span class="flex items-center gap-2"><i class="w-5 h-5 rounded-md bg-blue-600"></i>Есть задача</span></div></section>
-      <section class="bg-surface border border-line rounded-2xl p-4 sm:p-5"><div class="flex items-center justify-between mb-4"><div><h2 id="calendar-selected-title" class="font-semibold text-lg">Выберите дату</h2><p class="text-xs text-subtle mt-1">Информация о работах</p></div><span id="calendar-selected-count" class="text-xs px-2.5 py-1 rounded-full bg-raised text-muted">0</span></div><div id="calendar-task-list" class="space-y-3"></div><div id="calendar-empty" class="text-center py-10 text-subtle text-sm">На выбранную дату задач нет</div></section></div>`;
+    p.innerHTML=`<div class="work-heading flex items-center justify-between gap-3 flex-wrap"><div><h1 class="text-2xl sm:text-3xl font-bold">Календарь</h1><p class="text-sm text-muted mt-1">Плановые работы по датам</p></div><button type="button" id="calendar-today-btn" class="px-4 py-2.5 rounded-xl bg-raised hover:bg-hover border border-control text-sm">Сегодня</button></div>
+      <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_0.9fr] gap-5 items-start"><section class="bg-surface border border-line rounded-2xl p-4 sm:p-5"><div class="flex items-center justify-between mb-5"><button type="button" id="calendar-prev" aria-label="Предыдущий месяц" class="w-10 h-10 rounded-xl bg-raised border border-control text-xl">‹</button><div id="calendar-month-title" class="font-semibold"></div><button type="button" id="calendar-next" aria-label="Следующий месяц" class="w-10 h-10 rounded-xl bg-raised border border-control text-xl">›</button></div><div class="calendar-weekdays grid grid-cols-7 gap-2 text-center text-xs font-medium text-subtle mb-2"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div><div id="calendar-grid" class="grid grid-cols-7 gap-2"></div><div class="flex flex-wrap gap-4 mt-5 pt-4 border-t border-line text-xs text-muted"><span class="flex items-center gap-2"><i class="calendar-key" aria-hidden="true"></i>Задач нет</span><span class="flex items-center gap-2"><i class="calendar-key calendar-key-scheduled" aria-hidden="true"></i>Есть задачи</span></div></section>
+      <section class="bg-surface border border-line rounded-2xl p-4 sm:p-5"><div class="flex items-center justify-between mb-4"><div><h2 id="calendar-selected-title" class="font-semibold text-lg">Выберите дату</h2><p class="text-xs text-subtle mt-1">Информация о работах</p></div><span id="calendar-selected-count" class="text-xs px-2.5 py-1 rounded-full bg-raised text-muted">0</span></div><div id="calendar-task-list" class="space-y-3"></div><div id="calendar-empty" class="work-empty">На выбранную дату задач нет</div></section></div>`;
     main.appendChild(p);
     bind();
   }
@@ -79,12 +77,18 @@
     const grid=document.getElementById('calendar-grid'), mt=document.getElementById('calendar-month-title'); if(!grid||!mt) return;
     mt.textContent=title(month); grid.innerHTML='';
     const y=month.getFullYear(),m=month.getMonth(), days=new Date(y,m+1,0).getDate(), first=(new Date(y,m,1).getDay()+6)%7, today=todayStr();
-    for(let i=0;i<first;i++){const x=document.createElement('div');x.className='aspect-square min-h-[42px]';grid.appendChild(x);}
-    for(let d=1;d<=days;d++){
-      const ds=iso(y,m,d), has=tasks(ds).length, b=document.createElement('button'); b.type='button'; b.className='aspect-square min-h-[42px] rounded-xl border font-semibold text-sm flex items-center justify-center relative '+(has?'bg-blue-600 border-blue-500 text-white':'bg-white border-slate-300 text-slate-900')+(selected===ds?' ring-2 ring-primary-400 ring-offset-2 ring-offset-canvas':''); b.textContent=d; if(ds===today)b.title='Сегодня'; b.onclick=()=>{selected=ds;render();}; grid.appendChild(b);
-    }
     if(!selected || parse(selected).getMonth()!==m || parse(selected).getFullYear()!==y) selected=today.startsWith(`${y}-${pad(m+1)}`)?today:iso(y,m,1);
-    const list=document.getElementById('calendar-task-list'), empty=document.getElementById('calendar-empty'), st=document.getElementById('calendar-selected-title'), count=document.getElementById('calendar-selected-count'); const ts=tasks(selected); st.textContent=formatDate(selected); count.textContent=ts.length; empty.classList.toggle('hidden',!!ts.length); list.innerHTML=ts.map(t=>`<div class="bg-raised/60 border border-control rounded-xl p-4"><div class="font-semibold">${esc(t.title)}</div><div class="text-sm text-muted mt-1">${esc(t.equipName||'—')}</div>${t.equipCode?`<div class="text-xs text-subtle mt-1">${esc(t.equipCode)}</div>`:''}<div class="mt-3 text-[11px] px-2.5 py-1 rounded-full inline-block ${t.status==='done'?'bg-emerald-500/20 text-success':t.forecast?'bg-sky-500/15 text-info':'bg-amber-500/20 text-warning'}">${t.status==='done'?'✓ Выполнено':t.forecast?'Запланировано':'Ожидает'}</div></div>`).join('');
+    for(let i=0;i<first;i++){const x=document.createElement('div'); x.setAttribute('aria-hidden','true'); grid.appendChild(x);}
+    for(let d=1;d<=days;d++){
+      const ds=iso(y,m,d), count=tasks(ds).length, b=document.createElement('button');
+      b.type='button'; b.className='calendar-day'; b.dataset.day=ds; b.dataset.scheduled=String(count>0);
+      b.textContent=d; b.setAttribute('aria-pressed',String(selected===ds));
+      b.setAttribute('aria-label',dayLabel(ds)+(count?' · задач: '+count:' · задач нет'));
+      if(ds===today)b.setAttribute('aria-current','date');
+      b.onclick=()=>{selected=ds;render();grid.querySelector('[data-day="'+ds+'"]')?.focus({preventScroll:true});};
+      grid.appendChild(b);
+    }
+    const list=document.getElementById('calendar-task-list'), empty=document.getElementById('calendar-empty'), st=document.getElementById('calendar-selected-title'), count=document.getElementById('calendar-selected-count'); const ts=tasks(selected); st.textContent=dayLabel(selected); count.textContent=ts.length; empty.classList.toggle('hidden',!!ts.length); list.innerHTML=ts.map(t=>`<div class="bg-raised/60 border border-control rounded-xl p-4"><div class="font-semibold">${esc(t.title)}</div><div class="text-sm text-muted mt-1">${esc(t.equipName||'—')}</div>${t.equipCode?`<div class="text-xs text-subtle mt-1">${esc(t.equipCode)}</div>`:''}<div class="mt-3 text-[11px] px-2.5 py-1 rounded-full inline-block ${t.status==='done'?'bg-emerald-500/20 text-success':t.forecast?'bg-sky-500/15 text-info':'bg-amber-500/20 text-warning'}">${t.status==='done'?'✓ Выполнено':t.forecast?'Запланировано':'Ожидает'}</div></div>`).join('');
   }
 
   function open(){

@@ -136,3 +136,14 @@ completed/uncompleted tasks for one selected department.
 Manual names without a unique account-name match remain explicitly labelled, not
 asserted to be verified account identities. Completion report wins over a transient
 pending task status. Duplicate completion records for one task count once.
+
+## Work journal presentation
+
+Dashboard progress uses only the existing selected department's tasks for today;
+the visible counts are unaltered and progress is absent on an empty day. Desktop
+navigation uses the existing pages and role filtering; current page is exposed
+via aria-current. The calendar stays informational: the existing selected date
+is exposed on its button, focus returns to that date after its redraw, and the
+existing month, forecast and task-loading rules are unchanged. The browser
+continues to own select/date popups and existing handlers still own all forms,
+photos, toasts, exports and CRUD.
