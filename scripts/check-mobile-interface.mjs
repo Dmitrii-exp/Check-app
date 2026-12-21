@@ -9,7 +9,7 @@ const server=http.createServer(async(req,res)=>{try{const name=new URL(req.url,'
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/app/';let browser;
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']});
- const context=await browser.newContext({viewport:{width:390,height:844}});const page=await context.newPage();await page.emulateMedia({reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://fonts.googleapis.com/**',r=>r.abort());await page.goto(url);
+ const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:'America/Los_Angeles'});const page=await context.newPage();await page.emulateMedia({reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://fonts.googleapis.com/**',r=>r.abort());await page.goto(url);
  assert.equal(await page.locator('#auth-screen [data-theme-control]').count(),0);assert.equal(await page.locator('[data-theme-control]').count(),1);
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');
  await page.evaluate(()=>{document.getElementById('app-screen').classList.remove('hidden');document.getElementById('auth-screen').classList.add('hidden');document.querySelector('#page-cabinet').classList.remove('hidden');});await page.locator('#page-cabinet [data-theme-choice="light"]').click();assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(244, 246, 251)');assert.equal(await page.evaluate(()=>getComputedStyle(document.body).color),'rgb(23, 36, 56)');
@@ -34,6 +34,7 @@ try{
    await page.locator('#page-cabinet [data-theme-choice="'+theme+'"]').click();
    await page.evaluate(()=>showPage('dashboard'));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow: '+width+' '+theme);
+   assert.deepEqual(await page.locator('#shift-progress').evaluate(el=>[el.value,el.max,el.hidden]),[0,1,false]);
    if(width<768){
     assert.equal(await page.locator('#manager-nav').isVisible(),false);
     assert.equal(await page.locator('#dashboard-dept-control').isVisible(),false);
@@ -53,6 +54,14 @@ try{
     await page.locator('[data-mobile-slot="calendar"]').click();
     assert.equal(await page.locator('#page-calendar').isVisible(),true);
     assert.equal(await page.locator('[data-mobile-slot="calendar"]').getAttribute('aria-current'),'page');
+    assert.equal(await page.locator('#calendar-grid [aria-pressed="true"]').count(),1);
+    const anotherDay=page.locator('#calendar-grid button[aria-pressed="false"]').first();
+    const anotherDate=await anotherDay.getAttribute('data-day');
+    await anotherDay.click();
+    assert.equal(await page.locator('#calendar-grid [aria-pressed="true"]').getAttribute('data-day'),anotherDate);
+    assert.equal(await page.locator('#calendar-grid :focus').getAttribute('data-day'),anotherDate);
+    assert.ok((await page.locator('#calendar-selected-title').textContent()).startsWith(Number(anotherDate.slice(-2))+' '));
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'calendar overflow: '+width+' '+theme);
     await page.locator('[data-mobile-slot="tasks"]').click();
     assert.equal(await page.locator('#page-today').isVisible(),true);
     assert.equal(await page.locator('[data-mobile-slot="tasks"]').getAttribute('aria-current'),'page');
@@ -73,11 +82,36 @@ try{
    }else{
     assert.equal(await page.locator('#mobile-navigation').isVisible(),false);
     assert.equal(await page.locator('#manager-nav').isVisible(),true);
+    assert.equal(await page.locator('#manager-nav [aria-current="page"]').getAttribute('data-page'),'dashboard');
+    assert.equal(await page.locator('#manager-nav > div').evaluate(el=>el.scrollWidth<=el.clientWidth),true,'desktop routes clipped: '+width);
    }
    await page.evaluate(()=>scrollTo(0,0));
    if(output&&[390,1440].includes(width))await page.screenshot({path:output+'/app-'+theme+'-'+width+'.png'});
   }
  }
+ // Mixed data verifies real, not purely decorative, progress and status.
+ const originalTask=await page.evaluate(()=>{
+  const original={...getCompany().tasks[0]};
+  getCompany().tasks.push({...original,id:'task-done',title:'Очистить воздушный фильтр',equipName:'Компрессор · Основной цех',status:'done'},{...original,id:'task-waiting',title:'Осмотреть привод компрессора перед запуском',equipName:'Компрессор · Основной цех',description:'Проверить крепления и видимые повреждения.'});
+  getCompany().tasks[0].title='Проверить давление в системе';
+  getCompany().tasks[0].equipName='Компрессор · Основной цех';
+  showPage('dashboard');
+  return original;
+ });
+ assert.deepEqual(await page.locator('#shift-progress').evaluate(el=>[el.value,el.max]),[1,3]);
+ assert.equal(await page.locator('#stat-pending').textContent(),'2');
+ assert.equal(await page.locator('#stat-done').textContent(),'1');
+ if(output){
+  for(const width of [390,1440]){
+   await page.setViewportSize({width,height:width===390?944:860});
+   await page.evaluate(()=>{showPage('dashboard');scrollTo(0,0);});
+   await page.screenshot({path:output+'/journal-dark-'+width+'.png'});
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{showPage('cabinet');document.querySelector('#page-cabinet [data-theme-choice="light"]').click();openCalendar();document.getElementById('calendar-today-btn').click();scrollTo(0,0);});
+  await page.screenshot({path:output+'/calendar-light-390.png'});
+ }
+ await page.evaluate(original=>{getCompany().tasks.splice(0,getCompany().tasks.length,original);showPage('dashboard');},originalTask);
  await page.setViewportSize({width:390,height:844});
  await page.evaluate(()=>{const u=getUser();u.role='employee';u.departmentId='dep';db.currentUser.role='employee';enterApp();});
  assert.equal(await page.locator('#dept-bar').isVisible(),false);
@@ -94,7 +128,7 @@ try{
  await page.evaluate(()=>{getUser().role='manager';db.currentUser.role='manager';isSuperAdmin=true;enterApp();});
  await page.locator('#mobile-more-open').click();assert.equal(await page.locator('#mobile-more-items [data-create-department]').count(),1);
  await page.locator('#mobile-more-items [data-interface-route="super-admin"]').click();assert.equal(await page.locator('#page-super-admin').isVisible(),true);
- await page.evaluate(()=>{getCompany().tasks=[];showPage('dashboard');});assert.match(await page.locator('#dash-today-list').textContent(),/Задач нет/);assert.equal(await page.locator('#stat-today').textContent(),'0');
+ await page.evaluate(()=>{getCompany().tasks=[];showPage('dashboard');});assert.match(await page.locator('#dash-today-list').textContent(),/Задач нет/);assert.equal(await page.locator('#stat-today').textContent(),'0');assert.equal(await page.locator('#shift-progress').isVisible(),false);
  await page.locator('#mobile-more-open').click();await page.locator('#mobile-more-logout').click();await page.waitForFunction(()=>document.getElementById('app-screen').classList.contains('hidden'));
  assert.equal(await page.locator('#mobile-more').evaluate(el=>el.open),false);assert.equal(await page.locator('#mobile-navigation').isVisible(),false);
  assert.deepEqual(errors,[]);

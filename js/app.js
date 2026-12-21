@@ -1284,14 +1284,21 @@
       document.getElementById('dashboard-dept-control').classList.toggle('hidden', !isManager);
       const deptLabel = document.getElementById('dash-dept-name');
       deptLabel.classList.toggle('hidden', isManager);
-      deptLabel.textContent = dept ? '· ' + dept.name : '';
+      deptLabel.textContent = dept?.name || '';
       const tasks = getDeptTasks(today);
       document.getElementById('stat-equipment').textContent = getDeptEquipment().length;
       document.getElementById('stat-today').textContent = tasks.length;
-      document.getElementById('stat-done').textContent = tasks.filter(t => t.status === 'done').length;
+      const doneCount = tasks.filter(t => t.status === 'done').length;
+      document.getElementById('stat-done').textContent = doneCount;
+      const progress = document.getElementById('shift-progress');
+      if (progress) {
+        progress.max = Math.max(tasks.length, 1);
+        progress.value = doneCount;
+        progress.hidden = !tasks.length;
+      }
       document.getElementById('stat-pending').textContent = tasks.filter(t => t.status === 'pending').length;
       const list = document.getElementById('dash-today-list');
-      if (!tasks.length) { list.innerHTML = '<p class="text-subtle text-sm">Задач нет</p>'; return; }
+      if (!tasks.length) { list.innerHTML = '<p class="work-empty">Задач нет</p>'; return; }
       list.innerHTML = tasks.map(renderMaintenanceTaskCard).join('');
     }
 
@@ -1330,7 +1337,7 @@
       const items = getDeptEquipment();
       const list = document.getElementById('equip-list');
       const plan = getPlan();
-      if (!items.length) { list.innerHTML = '<p class="text-subtle text-sm py-8 text-center">Нет оборудования</p>'; return; }
+      if (!items.length) { list.innerHTML = '<p class="work-empty">Нет оборудования</p>'; return; }
       list.innerHTML = items.map(e => `
         <div class="equipment-card bg-surface border border-line rounded-2xl p-4 flex items-center justify-between ${e._active ? '' : 'opacity-50'}">
           <div class="flex items-center gap-3">
@@ -1352,11 +1359,11 @@
       const items = getDeptActions();
       const list = document.getElementById('actions-list');
       const equipAll = getCompany().equipment;
-      if (!items.length) { list.innerHTML = '<p class="text-subtle text-sm py-8 text-center">Нет действий</p>'; return; }
+      if (!items.length) { list.innerHTML = '<p class="work-empty">Нет действий</p>'; return; }
       const freqLabels = {1:'Каждый день',2:'Раз в 2 дня',3:'Раз в 3 дня',7:'Раз в неделю',14:'Раз в 2 недели',30:'Раз в месяц'};
       list.innerHTML = items.map(a => {
         const equip = equipAll.find(e => e.id === a.equipmentId);
-        return `<div class="bg-surface border border-line rounded-2xl p-4 flex items-center justify-between">
+        return `<div class="maintenance-rule bg-surface border border-line rounded-2xl p-4 flex items-center justify-between">
           <div><div class="font-semibold">${esc(a.name)}</div>
           <div class="text-sm text-muted">${equip?esc(equip.name):'—'} · ${a.scheduleType === 'hours' ? 'Каждые '+checkHourFormat(a.hoursInterval)+' м·ч' : (freqLabels[a.frequency]||a.frequency+' дн.')}<p class="text-sm text-soft mt-1">${a.scheduleType === 'hours' ? esc(checkHourScheduleText(a,equip)) : ''}</p></div></div>
           ${canManageDepartment(a.departmentId) ? `<button onclick="deleteAction('${a.id}')" class="text-subtle hover:text-danger text-sm px-2 py-1">Удалить</button>` : ''}
@@ -1478,8 +1485,8 @@
       list.innerHTML = items.map(item => {
         const user = getCompany().users.find(u => u.id === item.userId);
         const fields = historyDisplayFields(item);
-        return `<button type="button" onclick="openHistoryDetails('${item.id}', '${item.status}')" class="block w-full text-left bg-surface border border-line rounded-2xl p-4 hover:border-primary-500 transition">
-          <div class="flex justify-between items-start gap-2"><div class="font-semibold">${esc(item.title || '—')}</div><span class="text-xs shrink-0 ${item.status === 'done' ? 'text-success' : 'text-warning'}">${item.status === 'done' ? 'Выполнено' : 'Не выполнено'}</span></div>
+        return `<button type="button" onclick="openHistoryDetails('${item.id}', '${item.status}')" class="work-history-row block w-full text-left bg-surface border border-line rounded-2xl p-4 hover:border-primary-500 transition">
+          <div class="work-history-heading flex justify-between items-start gap-2"><div class="font-semibold">${esc(item.title || '—')}</div><span class="text-xs shrink-0 ${item.status === 'done' ? 'text-success' : 'text-warning'}">${item.status === 'done' ? 'Выполнено' : 'Не выполнено'}</span></div>
           <div class="text-sm text-soft mt-2 space-y-1">
             <div><span class="text-muted">Дата и время:</span> ${esc(fields.dateTime)}</div>
             <div><span class="text-muted">Подразделение:</span> ${esc(fields.department)}</div>
