@@ -136,3 +136,18 @@ completed/uncompleted tasks for one selected department.
 Manual names without a unique account-name match remain explicitly labelled, not
 asserted to be verified account identities. Completion report wins over a transient
 pending task status. Duplicate completion records for one task count once.
+
+## Approved mobile overview, 2026-12-21
+
+The six object tiles delegate to the same role-filtered navigation as the
+existing app; they grant no access. Touch and keyboard share the same targets.
+Mobile has one visible native department selector: the existing dashboard
+selector on Home, the existing top-bar selector elsewhere. Manager synching,
+department lead scope and employee navigation are unchanged.
+
+The overview shows the existing scoped, visible maintenance tasks.
+“Today” and “completed” count only today's records; unfinished older items
+already returned by the application appear first and are counted separately.
+Equipment and pending totals remain available as accessible descriptions.
+Task buttons only open the existing completion form. No new writes, routes,
+automatic execution, decisions on user data, or changes to business rules.

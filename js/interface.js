@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const paths = {
+    right: '<path d="m9 6 6 6-6 6"/>',
+    alert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5m0 3v.1"/>',
     home: '<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-13 5h2m4 0h2"/>',
     tasks: '<path d="m3 6 1 1 2-3m3 2h12M3 12h3m3 0h12M3 18h3m3 0h12"/>',
@@ -63,6 +65,14 @@
       button.classList.toggle('is-current', selected === route);
       if (selected === route) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     }
+    document.querySelectorAll('.dashboard-tiles [data-interface-route]').forEach(button => {
+      button.classList.toggle('hidden', !allowed(button.dataset.interfaceRoute));
+    });
+    document.querySelectorAll('#manager-nav .nav-btn').forEach(button => {
+      const active = button.dataset.page === selected || (button.hasAttribute('data-calendar-open') && selected === 'calendar');
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
     const moreActive = !routes.some(([, route]) => route === selected);
     opener.classList.toggle('is-current', moreActive);
     if (moreActive) opener.setAttribute('aria-current', 'page'); else opener.removeAttribute('aria-current');
@@ -71,7 +81,7 @@
     document.getElementById('mobile-user-name').textContent = document.getElementById('header-user').textContent;
     document.getElementById('mobile-user-email').textContent = document.getElementById('header-email').textContent;
     const date = document.getElementById('dashboard-date');
-    if (date) date.textContent = 'Сегодня · ' + new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(new Date());
+    if (date) date.textContent = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   }
   window.checkRefreshShell = refreshShell;
 

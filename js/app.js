@@ -1284,15 +1284,34 @@
       document.getElementById('dashboard-dept-control').classList.toggle('hidden', !isManager);
       const deptLabel = document.getElementById('dash-dept-name');
       deptLabel.classList.toggle('hidden', isManager);
-      deptLabel.textContent = dept ? '· ' + dept.name : '';
-      const tasks = getDeptTasks(today);
+      deptLabel.textContent = dept?.name || 'Подразделение не назначено';
+      const dueTasks = getDeptTasks(today);
+      const tasks = dueTasks.filter(task => task.date === today);
+      const overdue = dueTasks.filter(task => task.date < today);
+      const overdueValue = document.getElementById('stat-overdue');
+      overdueValue.textContent = overdue.length;
+      overdueValue.parentElement.classList.toggle('has-overdue', overdue.length > 0);
       document.getElementById('stat-equipment').textContent = getDeptEquipment().length;
       document.getElementById('stat-today').textContent = tasks.length;
       document.getElementById('stat-done').textContent = tasks.filter(t => t.status === 'done').length;
       document.getElementById('stat-pending').textContent = tasks.filter(t => t.status === 'pending').length;
       const list = document.getElementById('dash-today-list');
-      if (!tasks.length) { list.innerHTML = '<p class="text-subtle text-sm">Задач нет</p>'; return; }
-      list.innerHTML = tasks.map(renderMaintenanceTaskCard).join('');
+      if (!dueTasks.length) { list.innerHTML = '<p class="overview-empty">Задач нет</p>'; return; }
+      // Keep the existing permissions and photo-completion handler. The overview only
+      // groups already-visible tasks; the totals count today's tasks separately.
+      list.innerHTML = [...overdue, ...tasks].map(task => renderDashboardTask(task, today)).join('');
+    }
+
+    function renderDashboardTask(task, today) {
+      const done = task.status === 'done';
+      const late = task.date < today && !done;
+      const icon = name => window.checkInterfaceIcon?.(name) || '';
+      const metadata = [task.equipName || '—', task.dueEngineHours != null ? 'ТО на '+checkHourFormat(task.dueEngineHours)+' м·ч' : '', done ? 'выполнено' : 'фотоотчёт'].filter(Boolean).map(esc).join(' · ');
+      const detail = task.description ? `<span class="overview-description">${esc(task.description)}</span>` : '';
+      const content = `<span class="overview-mark${done ? ' is-done' : late ? ' is-late' : ''}">${icon(done ? 'check' : late ? 'alert' : 'tool')}</span>
+        <span class="overview-copy"><strong>${esc(task.title)}</strong><span>${metadata}</span>${detail}</span>
+        ${late ? '<span class="overview-state">Просрочено</span>' : ''}${done ? '' : `<span class="overview-arrow">${icon('right')}</span>`}`;
+      return done ? `<article class="overview-row">${content}</article>` : `<button type="button" class="overview-row" data-maintenance-task="${esc(task.id)}"><span class="sr-only">Выполнить: </span>${content}</button>`;
     }
 
     function renderMaintenanceTaskCard(task) {

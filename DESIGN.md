@@ -206,3 +206,20 @@ global department selector. Export uses shared CSS tokens, 48px controls, stable
 button width and inline live status. The Excel dependency loads locally on demand.
 Workbook styling uses the same calm navy/neutral palette, frozen headers, filters,
 wrapped descriptions and typed dates/counts.
+
+## Approved mobile overview, 2026-12-21
+
+The approved light overview supersedes the previous mobile dashboard layout.
+Its identifying element is one evenly weighted panel of six small, consistently
+rendered maintenance objects, not a hero image or six competing cards. An
+ice-blue wash fades into #f3f5f6; ink in light mode is #202732. Steel-blue marks
+indicate links; rust is reserved for overdue work. The asset is a local single
+WebP used as a 3 × 2 sheet. Dark mode remains available; an explicit saved
+preference always wins. Light is the default on unconfigured devices.
+
+The mobile dashboard exposes the existing dashboard department selector in the
+page header and hides its synchronized top-bar counterpart only on that page.
+Other pages keep the existing selector and common theme. The approved app
+logo, bottom destinations, completion flow and all server behavior remain
+unchanged. The earlier dark-default and dashboard/Today shared markup
+requirements are superseded only for this styling and overview presentation.
