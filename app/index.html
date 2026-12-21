@@ -8,7 +8,7 @@
   <!-- auth-fields-v2 -->
   <meta name="description" content="Check App — контроль технического обслуживания оборудования." />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-  <meta name="theme-color" content="#090e19" />
+  <meta name="theme-color" content="#f3f5f6" />
   <style>
     #session-opening { display: none; }
     [data-opening-session] #auth-screen { display: none; }
@@ -27,9 +27,9 @@
       // The login form remains available when browser storage is blocked.
     }
   </script>
-  <script src="js/theme.js?v=1.2.13"></script>
+  <script src="js/theme.js?v=20261221-overview"></script>
   <link rel="stylesheet" href="css/tailwind.css?v=1.2.13" />
-  <link rel="stylesheet" href="css/styles.css?v=20261101-report-2" />
+  <link rel="stylesheet" href="css/styles.css?v=20261221-overview" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.114.0/dist/umd/supabase.js"></script>
   <link rel="manifest" href="public/manifest.webmanifest" />
 </head>
@@ -221,21 +221,32 @@
     <main class="flex-1 max-w-5xl mx-auto w-full px-4 py-6">
 
       <div id="page-dashboard" class="page hidden space-y-6 fade-in">
-        <div class="dashboard-heading">
-          <h1 class="text-2xl font-bold">Главная <span id="dash-dept-name" class="text-brand text-lg font-normal"></span></h1>
-          <div id="dashboard-dept-control" class="dashboard-dept-control hidden">
-            <label for="dashboard-dept-select" class="sr-only">Подразделение на главной</label>
-            <select id="dashboard-dept-select" class="dashboard-dept-select" onchange="onDeptChange(this.value)"></select>
+        <div class="dashboard-intro">
+          <p id="dashboard-date" class="dashboard-date"></p>
+          <div class="dashboard-heading">
+            <h1 class="dashboard-title text-2xl font-bold">Главная</h1>
+            <p id="dash-dept-name" class="dashboard-dept-name hidden"></p>
+            <div id="dashboard-dept-control" class="dashboard-dept-control hidden">
+              <label for="dashboard-dept-select" class="sr-only">Подразделение на главной</label>
+              <select id="dashboard-dept-select" class="dashboard-dept-select" onchange="onDeptChange(this.value)"></select>
+            </div>
           </div>
         </div>
-        <p id="dashboard-date" class="dashboard-date"></p>
-        <section class="maintenance-summary" aria-label="Сводка обслуживания">
-          <div class="maintenance-summary-main"><div id="stat-today" class="summary-total">0</div><p>Задач на сегодня</p></div>
-          <div class="maintenance-summary-states"><div><span>Ожидают</span><strong id="stat-pending" class="text-warning">0</strong></div><div><span>Выполнено</span><strong id="stat-done">0</strong></div></div>
-          <div class="maintenance-summary-equipment"><span>Оборудование</span><strong id="stat-equipment">0</strong></div>
+        <section class="dashboard-summary" aria-label="Сводка на сегодня">
+          <div><strong id="stat-today">0</strong><span>Задач на сегодня</span></div>
+          <div><strong id="stat-done">0</strong><span>Выполнено сегодня</span></div>
+          <div class="dashboard-summary-late"><strong id="stat-overdue">0</strong><span>Просрочено</span></div>
         </section>
-        <section class="dashboard-tasks"><div class="dashboard-section-heading"><h2>Задачи на сегодня</h2><button type="button" data-interface-route="today">Все задачи →</button></div><div id="dash-today-list" class="task-card-list"></div></section>
-        <div class="dashboard-shortcuts"><button type="button" data-interface-route="equipment"><span data-interface-icon="tool"></span>Оборудование</button><button type="button" data-interface-route="history"><span data-interface-icon="history"></span>История работ</button></div>
+        <section class="dashboard-sections" aria-labelledby="dashboard-sections-title">
+          <div class="dashboard-section-heading"><h2 id="dashboard-sections-title">Рабочие разделы</h2></div>
+          <nav class="dashboard-tiles" aria-label="Рабочие разделы"><button type="button" data-interface-route="equipment" aria-describedby="dashboard-equipment-count"><span class="dashboard-art art-00" aria-hidden="true"></span><span>Оборудование</span></button><button type="button" data-interface-route="today"><span class="dashboard-art art-10" aria-hidden="true"></span><span>Задачи</span></button><button type="button" data-interface-route="calendar"><span class="dashboard-art art-20" aria-hidden="true"></span><span>Календарь</span></button><button type="button" data-interface-route="consumables"><span class="dashboard-art art-01" aria-hidden="true"></span><span>Расходники</span></button><button type="button" data-interface-route="history"><span class="dashboard-art art-11" aria-hidden="true"></span><span>История</span></button><button type="button" data-interface-route="reports"><span class="dashboard-art art-21" aria-hidden="true"></span><span>Отчёты</span></button></nav>
+          <p class="sr-only" id="dashboard-equipment-count">Единиц оборудования: <span id="stat-equipment">0</span></p>
+        </section>
+        <section class="dashboard-tasks" aria-labelledby="dashboard-today-title">
+          <div class="dashboard-section-heading"><h2 id="dashboard-today-title">На сегодня</h2><button type="button" aria-describedby="dashboard-pending-count" data-interface-route="today">Все задачи</button></div>
+          <p class="sr-only" id="dashboard-pending-count">Сегодня ожидают выполнения: <span id="stat-pending">0</span></p>
+          <div id="dash-today-list" class="dashboard-task-list"></div>
+        </section>
       </div>
 
       <div id="page-today" class="page hidden space-y-4 fade-in">
@@ -743,8 +754,8 @@
   <script src="js/team.js?v=1.2.13"></script>
   <script src="js/report-export.js?v=1.2.13"></script>
   <script src="js/engine-hours.js?v=20261101-report-2"></script>
-  <script src="js/interface.js?v=20261101-report-2"></script>
-  <script src="js/app.js?v=20261110-entry" onerror="document.documentElement.removeAttribute('data-opening-session')"></script>
+  <script src="js/interface.js?v=20261221-overview"></script>
+  <script src="js/app.js?v=20261221-overview" onerror="document.documentElement.removeAttribute('data-opening-session')"></script>
   <script src="js/calendar.js?v=20261101-report-2"></script>
 </body>
 </html>

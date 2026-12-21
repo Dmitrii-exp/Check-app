@@ -2,19 +2,19 @@
   'use strict';
   const key='checkapp-interface-theme';
   const valid=value=>value==='light'||value==='dark';
-  let selected='dark';
+  let selected='light';
   try{const saved=localStorage.getItem(key);if(valid(saved))selected=saved;}catch(_){}
   function apply(theme,persist=false){
-    selected=valid(theme)?theme:'dark';
+    selected=valid(theme)?theme:'light';
     document.documentElement.dataset.theme=selected;
     const meta=document.querySelector('meta[name="theme-color"]');
-    if(meta)meta.content=selected==='light'?'#f4f6fb':'#090e19';
+    if(meta)meta.content=selected==='light'?'#f3f5f6':'#090e19';
     let stored=true;
     if(persist)try{localStorage.setItem(key,selected);}catch(_){stored=false;}
     document.querySelectorAll('[data-theme-choice]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.themeChoice===selected)));
     document.querySelectorAll('[data-theme-status]').forEach(status=>{status.textContent=(selected==='light'?'Светлая тема':'Тёмная тема')+(stored?'':'. Не удалось сохранить выбор на устройстве.');status.classList.toggle('theme-sr-only',stored);});
   }
-  // Apply before styles/first paint so a saved light theme never flashes dark.
+  // Apply before styles/first paint so the saved theme never flashes the default.
   apply(selected);
   function mount(){
     document.querySelectorAll('[data-theme-control]').forEach(container=>{
