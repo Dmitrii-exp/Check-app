@@ -30,8 +30,8 @@ omitted:
 North star: the equipment maintenance log used on a workshop shift. Precise,
 restrained and readable with long Russian names on a phone. Hybrid register:
 `/` explains the product, `/app/` supports work, `/docs/legal/` supports reading.
-Keep the existing equipment logo, Inter/system font, violet primary actions,
-dark default and independent light theme. Do not add decorative imagery, fake
+Keep the existing equipment logo, Inter/system font and slate-blue actions
+in the light, paper-like palette. Do not add decorative imagery, fake
 claims, onboarding changes, decorative charts. The approved mobile navigation is described below.
 
 Direction (unslop, 2026-11-01): product — equipment, maintenance and photo reports;
@@ -42,8 +42,7 @@ rule organising the preview counts and rows, with semantic task statuses.
 ## Colors
 
 Runtime remains canonical (Model B): `css/styles.css` -> semantic Tailwind
-adapters in `tailwind.config.js` -> existing HTML/template consumers. Dark/light
-palette values are retained. Landing CSS lives in index.html because the REG.RU
+adapters in `tailwind.config.js` -> existing HTML/template consumers. The shared app palette is light. Landing CSS lives in index.html because the REG.RU
 packaging copies this page verbatim. Its canvas, surface, muted text and primary
 values match the runtime; verify these five values together when changing them.
 Static legal pages keep the same palette but do not mount application behavior.
@@ -84,7 +83,7 @@ values in its shared stylesheet. Native critical dialogs keep their established
 ## Components
 
 Forms/auth: .auth-*; team: .team-*; dialog: .check-danger-dialog; navigation:
-existing .nav-btn and handlers; theme: existing js/theme.js; scrolling: global
+existing .nav-btn and handlers; theme: a single runtime palette; scrolling: global
 styles.css standards properties plus WebKit fallback and forced-colors path.
 Native selects and date controls remain platform-owned; no new picker library.
 The calendar template changes only its decorative emoji label. All functions,
@@ -142,7 +141,7 @@ top-aligned and scrolls naturally when the keyboard reduces the viewport.
 Both compiled Tailwind and product CSS URLs are versioned. The build fills the
 version beneath the brand from package.json for website/APK consistency.
 
-## Themes (1.2.8)
+## Historical theme setup (1.2.8, superseded)
 Runtime CSS variables in css/styles.css remain the canonical palette (Model B).
 Tailwind semantic colors adapt RGB tokens with alpha support; components use
 canvas/surface/raised/header/line/control/ink/soft/muted/subtle and status roles.
@@ -214,8 +213,7 @@ Its identifying element is one evenly weighted panel of six small, consistently
 rendered maintenance objects, not a hero image or six competing cards. An
 ice-blue wash fades into #f3f5f6; ink in light mode is #202732. Steel-blue marks
 indicate links; rust is reserved for overdue work. The asset is a local single
-WebP used as a 3 × 2 sheet. Dark mode remains available; an explicit saved
-preference always wins. Light is the default on unconfigured devices.
+WebP used as a 3 × 2 sheet. The app uses the single light palette everywhere.
 
 The mobile dashboard exposes the existing dashboard department selector in the
 page header and hides its synchronized top-bar counterpart only on that page.
@@ -223,3 +221,13 @@ Other pages keep the existing selector and common theme. The approved app
 logo, bottom destinations, completion flow and all server behavior remain
 unchanged. The earlier dark-default and dashboard/Today shared markup
 requirements are superseded only for this styling and overview presentation.
+
+## Light-only application and matching public page
+
+The December 21 light overview is now the single application palette, including
+authorization and the device chrome. Previously saved preferences no longer
+affect rendering. The Sections drawer reuses the five matching dashboard objects
+and uses compact paper, steel and blue illustrations for the other destinations.
+The public landing uses the same equipment artwork and palette in a labeled
+preview with demonstration data. The page keeps the existing pricing, Android
+download, registration, sign-in and return-to-application paths.

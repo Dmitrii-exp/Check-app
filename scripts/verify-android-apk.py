@@ -12,7 +12,8 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
     assert html == Path('dist-mobile/index.html').read_text(), 'Packaged HTML differs from build'
     auth = html.split('id="auth-screen"', 1)[1].split('id="app-screen"', 1)[0]
     assert 'data-theme-control' not in auth, 'Theme control must not appear in authorization'
-    assert html.count('data-theme-control') == 1, 'Keep one theme control in cabinet'
+    assert 'data-theme-control' not in html, 'Do not ship the retired theme switch'
+    assert 'data-theme="light"' in html, 'Light theme must be declared in HTML'
     assert 'Версия ' + version in html, 'Incorrect displayed version'
     assert json.loads(apk.read('assets/capacitor.config.json'))['appId'] == 'ru.checkapp.mobile'
     plugins = json.loads(apk.read('assets/capacitor.plugins.json'))

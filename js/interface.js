@@ -85,7 +85,38 @@
   }
   window.checkRefreshShell = refreshShell;
 
-  const menuIcons = { dashboard: 'home', today: 'tasks', 'one-time': 'tasks', equipment: 'tool', actions: 'tool', consumables: 'consumables', team: 'team', history: 'history', reports: 'reports', cabinet: 'cabinet', 'super-admin': 'cabinet' };
+  // Share the approved dashboard artwork. Other destinations get their own
+  // workshop objects, in the same steel, paper and blue palette.
+  const menuArt = { equipment: 'art-00', today: 'art-10', consumables: 'art-01', history: 'art-11', reports: 'art-21' };
+  const menuObjects = {
+    dashboard: '<path class="object-edge" d="M6 15 19 5l13 10v15H6Z"/><path class="object-paper" d="M7 15 19 6l11 9v14H7Z"/><path class="object-blue" d="m4 16 15-12 15 12-2 3L19 9 6 19Z"/><path class="object-blue" d="M16 21h6v9h-6Z"/><path class="object-line" d="M10 20h4m10 0h3"/>',
+    'one-time': '<path class="object-edge" d="m10 6 20 3-3 23-20-3Z"/><path class="object-paper" d="m9 5 20 3-3 22-20-3Z"/><path class="object-line" d="m13 12 8 1m-9 4 5 1"/><path class="object-blue" d="M27 13a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z"/><path class="object-white-line" d="m28 16-4 6h4l-2 4"/>',
+    actions: '<path class="object-edge" d="m7 15 22-2 3 5v12H5V19Z"/><path class="object-blue" d="M6 17h26v11H6Z"/><path class="object-line" d="M13 15v-4h11v4"/><path class="object-paper" d="M7 20h24v3H7Z"/><path class="object-edge" d="M17 19h5v6h-5Z"/>',
+    team: '<path class="object-edge" d="M19 8h13v19H19Z"/><path class="object-paper" d="M6 10h19v21H6Z"/><path class="object-blue" d="M12 7h7v5h-7Z"/><circle class="object-blue" cx="15.5" cy="18" r="3.2"/><path class="object-blue" d="M10 26v-1a5.5 5.5 0 0 1 11 0v1Z"/><path class="object-line" d="M27 15h2m-2 4h2m-2 4h2"/>',
+    cabinet: '<path class="object-edge" d="M4 12h30v18H4Z"/><path class="object-paper" d="M4 9h30v19H4Z"/><path class="object-blue" d="M4 9h30v4H4Z"/><circle class="object-blue" cx="12" cy="18" r="2.4"/><path class="object-blue" d="M8 25v-1a4 4 0 0 1 8 0v1Z"/><path class="object-line" d="M20 17h9m-9 4h7m-7 4h5"/>',
+    'super-admin': '<path class="object-edge" d="m19 5 12 4v9c0 6-4 10-12 15C11 28 7 24 7 18V9Z"/><path class="object-blue" d="m19 5 11 4v9c0 5-4 10-11 13C12 28 8 23 8 18V9Z"/><path class="object-white-line" d="m14 18 3 3 7-7"/>',
+    create: '<path class="object-edge" d="m4 16 12-7 12 7v13l-12 5-12-5Z"/><path class="object-blue" d="m4 16 12 6v12L4 29Z"/><path class="object-paper" d="m4 16 12-7 12 7-12 6Z"/><circle class="object-blue" cx="28" cy="12" r="7"/><path class="object-white-line" d="M28 8v8m-4-4h8"/>'
+  };
+  function sectionButton(button, route, label) {
+    const mark = document.createElement('span');
+    mark.className = 'interface-section-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    const art = menuArt[route];
+    if (art) {
+      const picture = document.createElement('span');
+      picture.className = 'dashboard-art ' + art;
+      mark.append(picture);
+    } else if (menuObjects[route]) {
+      mark.innerHTML = '<svg viewBox="0 0 38 38" aria-hidden="true"><ellipse class="object-shadow" cx="19" cy="32" rx="13" ry="2.1"/>' + menuObjects[route] + '</svg>';
+    } else {
+      mark.innerHTML = icon('tasks');
+    }
+    const title = document.createElement('span');
+    title.className = 'interface-section-label';
+    title.textContent = route === 'super-admin' ? 'Админ-панель' : label;
+    if (route === 'super-admin') button.setAttribute('aria-label', label);
+    button.append(mark, title);
+  }
   function openMenu() {
     refreshShell();
     if (!currentUser()) return;
@@ -95,15 +126,14 @@
     for (const source of sources) {
       const button = document.createElement('button');
       button.type = 'button'; button.dataset.interfaceRoute = source.dataset.page;
-      const symbol = document.createElement('span'); symbol.innerHTML = icon(menuIcons[source.dataset.page]);
-      const text = document.createElement('span');
+
       // Keep counters out of the label; role visibility remains owned by enterApp.
-      text.textContent = [...source.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim();
-      button.append(symbol, text); items.append(button);
+      const label = [...source.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim();
+      sectionButton(button, source.dataset.page, label); items.append(button);
     }
     if (currentUser().role === 'manager') {
       const button = document.createElement('button'); button.type = 'button'; button.dataset.createDepartment = '';
-      button.innerHTML = icon('plus'); button.append(document.createTextNode('Создать подразделение')); items.append(button);
+      sectionButton(button, 'create', 'Создать подразделение'); items.append(button);
     }
     opener.setAttribute('aria-expanded', 'true');
     if (!dialog.open) dialog.showModal();
