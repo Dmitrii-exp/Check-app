@@ -50,13 +50,9 @@ focus zoom. No fixed-height container traps focused fields behind the keyboard.
 The static auth-version label is populated from package.json by build-mobile.mjs.
 
 ## Interface theme
-Exactly two explicit choices: Тёмная / Светлая. Dark remains the initial default.
-The shared button group uses aria-pressed, keyboard focus and a live status; both
-controls stay synchronized. LocalStorage persistence failure preserves the current
-choice in memory and announces that saving failed. Cross-tab storage events update
-the displayed choice. js/theme.js reads only a validated light/dark string before
-CSS paint, never user credentials. The preference is independent of Auth storage.
-All users can change their own device theme before or after login.
+The application and public landing are light only. The old cabinet selector is
+gone. Device/browser dark mode and saved legacy theme values do not change the
+palette. The compatibility script for cached documents does not read storage.
 
 ## Dashboard department selector (1.2.9)
 The network manager sees every existing company department in a native select next

@@ -10,11 +10,13 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']});
  const context=await browser.newContext({viewport:{width:390,height:844}});const page=await context.newPage();await page.emulateMedia({reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://fonts.googleapis.com/**',r=>r.abort());await page.goto(url);
- assert.equal(await page.locator('#auth-screen [data-theme-control]').count(),0);assert.equal(await page.locator('[data-theme-control]').count(),1);
+ await page.evaluate(()=>localStorage.setItem('checkapp-interface-theme','dark'));
+ await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+ await page.reload();
+ assert.equal(await page.locator('[data-theme-control], [data-theme-choice]').count(),0);
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');
- await page.evaluate(()=>{document.getElementById('app-screen').classList.remove('hidden');document.getElementById('auth-screen').classList.add('hidden');document.querySelector('#page-cabinet').classList.remove('hidden');});await page.locator('#page-cabinet [data-theme-choice="light"]').click();assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(243, 245, 246)');assert.equal(await page.evaluate(()=>getComputedStyle(document.body).color),'rgb(32, 39, 50)');
- await page.reload();assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');assert.equal(await page.locator('#page-cabinet [data-theme-choice="light"]').getAttribute('aria-pressed'),'true');
- await page.screenshot({path:'/tmp/check-theme-light-login.png'});
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(243, 245, 246)');
  await page.evaluate(()=>{
  const today=new Date().toISOString().slice(0,10);window.themeCalls=[];
  const rows={companies:{id:'company',name:'Тестовая сеть'},profiles:[{id:'owner',company_id:'company',department_id:null,name:'Дмитрий',role:'manager'},{id:'worker',company_id:'company',department_id:'dep',name:'Иван',role:'employee'}],departments:[{id:'dep',name:'Основное'}],equipment:[{id:'machine',name:'Шиномонтажный станок',code:'K2-01',location:'Цех',department_id:'dep'}],maintenance_actions:[{id:'action',name:'Проверить давление',equipment_id:'machine',department_id:'dep',frequency:7}],tasks:[{id:'task',title:'Проверить давление',date:today,equipment_id:'machine',department_id:'dep',action_id:'action',status:'pending',equip_name:'Шиномонтажный станок'}],completions:[],subscriptions:{plan_id:'free'},consumable_requests:[{id:'supply',item_name:'Перчатки',quantity:2,unit:'уп.',status:'needed',created_by:'owner',department_id:'dep',created_at:new Date().toISOString()}]};
@@ -53,9 +55,7 @@ try{
  await page.evaluate(()=>{getUser().role='manager';const c=getCompany();const saved=c.departments;c.departments=[];renderDashboard();window.savedDepartments=saved;});
  assert.equal(await page.locator('#dashboard-dept-select').isDisabled(),true);
  await page.evaluate(()=>{getCompany().departments=window.savedDepartments;renderDashboard();});
- for(const theme of ['light','dark']){
-  await page.evaluate(()=>showPage('cabinet'));await page.locator('#page-cabinet [data-theme-choice="'+theme+'"]').click();
-  assert.equal(await page.locator('#page-cabinet [data-theme-choice="'+theme+'"]').getAttribute('aria-pressed'),'true');
+ for(const theme of ['light']){
   for(const name of ['calendar','dashboard','today','equipment','actions','consumables','team','history','reports','cabinet']){
    await page.evaluate(name=>name==='calendar'?openCalendar():showPage(name),name);await page.waitForTimeout(60);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'horizontal overflow: '+name);
@@ -74,9 +74,10 @@ try{
   await page.evaluate(()=>{showPage('cabinet');return doLogout();});assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),theme);await page.evaluate(async()=>{await hydrateCurrentUser();enterApp();});
  }
  assert.deepEqual(errors,[]);
- // Preference also synchronizes between already-open tabs.
- const second=await context.newPage();await second.route('https://fonts.googleapis.com/**',r=>r.abort());await second.goto(url);
- await page.evaluate(()=>{showPage('cabinet');});await page.locator('#page-cabinet [data-theme-choice="light"]').click();await second.waitForFunction(()=>document.documentElement.dataset.theme==='light');await page.locator('#page-cabinet [data-theme-choice="dark"]').click();await second.waitForFunction(()=>document.documentElement.dataset.theme==='dark');await second.reload();assert.equal(await second.evaluate(()=>document.documentElement.dataset.theme),'dark');
- const blocked=await browser.newContext();await blocked.addInitScript(()=>{Storage.prototype.setItem=function(){throw new DOMException('Blocked','SecurityError');};});const blockedPage=await blocked.newPage();await blockedPage.route('https://fonts.googleapis.com/**',r=>r.abort());await blockedPage.goto(url);await blockedPage.evaluate(()=>{document.getElementById('app-screen').classList.remove('hidden');document.getElementById('auth-screen').classList.add('hidden');document.querySelector('#page-cabinet').classList.remove('hidden');});await blockedPage.locator('#page-cabinet [data-theme-choice="light"]').click();assert.equal(await blockedPage.evaluate(()=>document.documentElement.dataset.theme),'light');assert.match(await blockedPage.locator('#page-cabinet [data-theme-status]').textContent(),/Не удалось сохранить/);await blocked.close();
- console.log('PASS: dashboard department switching/synchronized counts/tasks, long names, frozen/empty/role guards; theme persistence/reload, theme control exists only in cabinet, device preference survives logout, cross-tab changes, light/dark page matrix and dialogs, contrast-oriented semantic palette, no mobile overflow or JS errors (mocked data)');
+ const blocked=await browser.newContext({colorScheme:'dark'});
+ await blocked.addInitScript(()=>{Storage.prototype.getItem=function(){throw new DOMException('Blocked','SecurityError');};});
+ const blockedPage=await blocked.newPage();await blockedPage.route('https://fonts.googleapis.com/**',r=>r.abort());await blockedPage.goto(url);
+ assert.equal(await blockedPage.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+ await blocked.close();
+ console.log('PASS: light palette ignores old dark preferences and OS dark mode, routes and dialogs stay readable, department context and semantic contrast unchanged (mocked data)');
 }finally{if(browser)await browser.close();server.close();}

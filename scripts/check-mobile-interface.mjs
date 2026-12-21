@@ -10,11 +10,13 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']});
  const context=await browser.newContext({viewport:{width:390,height:844}});const page=await context.newPage();await page.emulateMedia({reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://fonts.googleapis.com/**',r=>r.abort());await page.goto(url);
- assert.equal(await page.locator('#auth-screen [data-theme-control]').count(),0);assert.equal(await page.locator('[data-theme-control]').count(),1);
+ await page.evaluate(()=>localStorage.setItem('checkapp-interface-theme','dark'));
+ await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+ await page.reload();
+ assert.equal(await page.locator('[data-theme-control], [data-theme-choice]').count(),0);
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');
- await page.evaluate(()=>{document.getElementById('app-screen').classList.remove('hidden');document.getElementById('auth-screen').classList.add('hidden');document.querySelector('#page-cabinet').classList.remove('hidden');});await page.locator('#page-cabinet [data-theme-choice="light"]').click();assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(243, 245, 246)');assert.equal(await page.evaluate(()=>getComputedStyle(document.body).color),'rgb(32, 39, 50)');
- await page.reload();assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');assert.equal(await page.locator('#page-cabinet [data-theme-choice="light"]').getAttribute('aria-pressed'),'true');
- await page.screenshot({path:'/tmp/check-theme-light-login.png'});
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(243, 245, 246)');
  await page.evaluate(()=>{
  const today=new Date().toISOString().slice(0,10);window.themeCalls=[];
  const rows={companies:{id:'company',name:'Тестовая сеть'},profiles:[{id:'owner',company_id:'company',department_id:null,name:'Дмитрий',role:'manager'},{id:'worker',company_id:'company',department_id:'dep',name:'Иван',role:'employee'}],departments:[{id:'dep',name:'Основное'}],equipment:[{id:'machine',name:'Шиномонтажный станок',code:'K2-01',location:'Цех',department_id:'dep'}],maintenance_actions:[{id:'action',name:'Проверить давление',equipment_id:'machine',department_id:'dep',frequency:7}],tasks:[{id:'task',title:'Проверить давление',date:today,equipment_id:'machine',department_id:'dep',action_id:'action',status:'pending',equip_name:'Шиномонтажный станок'}],completions:[],subscriptions:{plan_id:'free'},consumable_requests:[{id:'supply',item_name:'Перчатки',quantity:2,unit:'уп.',status:'needed',created_by:'owner',department_id:'dep',created_at:new Date().toISOString()}]};
@@ -29,9 +31,8 @@ try{
  if(output)await (await import('node:fs/promises')).mkdir(output,{recursive:true});
  for(const width of [320,390,768,1440]){
   await page.setViewportSize({width,height:844});
-  for(const theme of ['light','dark']){
+  for(const theme of ['light']){
    await page.evaluate(()=>showPage('cabinet'));
-   await page.locator('#page-cabinet [data-theme-choice="'+theme+'"]').click();
    await page.evaluate(()=>showPage('dashboard'));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow: '+width+' '+theme);
    assert.equal(await page.locator('.dashboard-tiles button:visible').count(),6);
@@ -134,9 +135,8 @@ try{
  assert.equal(await page.locator('#mobile-more-items [data-interface-route="super-admin"] .interface-section-label').textContent(),'Админ-панель');
  if(output){
   await page.keyboard.press('Escape');
-  for(const theme of ['light','dark']){
+  for(const theme of ['light']){
    await page.evaluate(()=>showPage('cabinet'));
-   await page.locator('#page-cabinet [data-theme-choice="'+theme+'"]').click();
    await page.locator('#mobile-more-open').click();
    await page.screenshot({path:output+'/menu-'+theme+'-390.png'});
    await page.keyboard.press('Escape');
@@ -148,5 +148,5 @@ try{
  await page.locator('#mobile-more-open').click();await page.locator('#mobile-more-logout').click();await page.waitForFunction(()=>document.getElementById('app-screen').classList.contains('hidden'));
  assert.equal(await page.locator('#mobile-more').evaluate(el=>el.open),false);assert.equal(await page.locator('#mobile-navigation').isVisible(),false);
  assert.deepEqual(errors,[]);
- console.log('PASS: mobile navigation and all More destinations, task completion delegates without writing data, one department selector, role-filtered employee/lead/admin menus, focus trap/Escape/restore, empty state/logout; 320/390/768/1440px, both themes, no overflow or JS errors (stub data)');
+ console.log('PASS: mobile navigation and all More destinations, task completion delegates without writing data, one department selector, role-filtered employee/lead/admin menus, focus trap/Escape/restore, empty state/logout; 320/390/768/1440px, light even with OS dark mode, no overflow or JS errors (stub data)');
 }finally{if(browser)await browser.close();server.close();}
